@@ -60,3 +60,52 @@ AIと壁打ちした結果得られた、近似解がランダムで出てくる
 よって、上記のような5分単位の方法を使う場合は所要時間を-30にしてちょうどいいと思います（検証時はさらに30分ぐらい巻いたので何とも言えないですが）。
 
 例として、2026/02/25にやった際のcsvファイル（`photo.csv`）を載せてあります。正直、csvファイルの作成が一番大変です。スポット登録とかすると少しは楽だと思います。
+
+## テスト
+
+`photo_1.py` を真値として、`photo_3.py` の CLI 出力が同等かを確認するテストを追加しています。
+
+```bash
+uv run python -m unittest discover -s tests -v
+```
+
+現在のテスト内容:
+
+- `small_case.csv` で `photo_1.py` の期待出力を固定確認
+- `middle_case.csv` で `photo_1.py` の期待出力を固定確認
+- `small_case.csv` / `middle_case.csv` の両方で `photo_3.py` の結果が `photo_1.py` と一致することを確認
+
+特定テストだけ実行する場合:
+
+```bash
+uv run python -m unittest tests.test_cli_equivalence.TestCliEquivalence.test_photo3_output_matches_photo1 -v
+```
+
+## パフォーマンス比較
+
+`photo_1.py`（全探索）と `photo_3.py`（MIP）の実行時間を比較するスクリプト:
+
+```bash
+uv run python benchmark_photo1_vs_photo3.py <csvのパス> -t <設定時間> -r 3
+```
+
+`photo_3.py` は `--solver AUTO`（既定、SCIP 優先）を使うと高速になりやすいです。
+
+全探索が重い場合は `-n` でノード数を制限できます（先頭/末尾は保持）。
+
+```bash
+uv run python benchmark_photo1_vs_photo3.py <csvのパス> -t <設定時間> -r 3 -n 12
+```
+
+よく使う例:
+
+```bash
+uv run python benchmark_photo1_vs_photo3.py photo.csv -t 180 -r 3 -n 16 --solver AUTO
+```
+
+ベンチマーク出力の見方:
+
+- `Runtime Summary`: 平均/最小/最大/標準偏差の実行時間
+- `speedup(photo_1/photo_3)`: 1 より大きいと `photo_3` が速い
+- `Output Comparison`: 初回実行同士の評価値・所要時間・経路比較
+- `note: 同一評価値の別最適解の可能性があります。` は、評価値が同じ別ルートを示す注記
